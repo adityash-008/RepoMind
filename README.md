@@ -1,6 +1,6 @@
 # RepoMind
 
-RepoMind inventories public GitHub repositories at a specific commit. Submit a URL in the workspace to follow ingestion progress and inspect file counts, languages, detected frameworks and the commit SHA. Its roadmap adds static analysis, a queryable architecture graph and source-cited answers.
+RepoMind inventories public GitHub repositories at a specific commit and parses Python, JavaScript and TypeScript with Tree-sitter. Submit a URL to inspect declarations, imports, call sites and supported FastAPI and Express route registrations. Each finding carries a repository-relative path and source line range. The roadmap adds a queryable architecture graph and source-cited answers.
 
 ```mermaid
 flowchart LR
@@ -46,6 +46,8 @@ docker compose -f docker-compose.yml -f docker-compose.ingestion.yml up --build 
 Open the configured web port (8080 by default, 8081 in this checkout), enter a public GitHub URL and select **Analyze**. The page URL includes the analysis ID so you can revisit it after a refresh. Use the API reference to inspect the paginated file inventory. Stop the stack with the same two Compose files and the `stop` command.
 
 The ingestion configuration starts PostgreSQL, Redis and a single non-root worker alongside the API and web server. An initialization service creates the analysis table. Neo4j and Qdrant remain optional. The native frontend can also connect to the Compose API through its existing Vite proxy.
+
+Select a category under **Source evidence** on a completed analysis to open its first page of findings. Match the reported path and inclusive line range against the recorded Git commit. Use the API's `path`, `kind`, `offset` and `limit` parameters to narrow or page the result. Analyses created before Phase 3 retain their original inventory. Submit the URL again to collect findings at the current default-branch commit.
 
 ### Health-only workspace
 

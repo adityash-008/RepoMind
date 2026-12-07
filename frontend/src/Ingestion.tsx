@@ -6,6 +6,7 @@ type Job = { id: string; url: string; state: string; progress: number; error: st
 type Summary = {
   commit_sha: string; file_count: number; lines: number; skipped_count: number
   languages: Record<string, number>; frameworks: string[]; duration_seconds: number
+  static_analysis?: { parsed_files: number; syntax_error_files: string[]; truncated: boolean; counts: Record<string, number> }
 }
 
 async function read<T>(response: Response): Promise<T> {
@@ -97,6 +98,17 @@ export function Ingestion() {
         <dt>Languages by file count</dt><dd>{Object.entries(summary.languages).map(([name, n]) => name + ' (' + n + ')').join(', ') || 'None detected'}</dd>
         <dt>Frameworks</dt><dd>{summary.frameworks.join(', ') || 'None detected'}</dd>
         <dt>Processing time</dt><dd>{summary.duration_seconds} seconds</dd>
+        {summary.static_analysis && <>
+          <dt>Static analysis</dt><dd>{summary.static_analysis.parsed_files} files parsed
+            {summary.static_analysis.syntax_error_files.length > 0 && ' · ' + summary.static_analysis.syntax_error_files.length + ' files with syntax errors'}
+            {summary.static_analysis.truncated && ' · finding limit reached'}
+          </dd>
+          <dt>Source evidence</dt><dd>
+            {Object.entries(summary.static_analysis.counts).map(([kind, count]) =>
+              <a className="mr-3" key={kind} href={api + '/' + job.id + '/findings?kind=' + kind}>{kind} ({count})</a>)}
+            {Object.keys(summary.static_analysis.counts).length === 0 && 'No findings'}
+          </dd>
+        </>}
       </dl>}
     </div>}
   </section>

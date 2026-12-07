@@ -11,6 +11,8 @@ from collections import Counter
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
+from app.parsers.analysis import StaticAnalysis
+
 MAX_FILES = 5000
 MAX_BLOB = 512 * 1024
 MAX_BYTES = 48 * 1024 * 1024
@@ -31,7 +33,8 @@ PRIVATE = {
 }
 LANGUAGE = {".py": "Python", ".js": "JavaScript", ".jsx": "JavaScript",
             ".mjs": "JavaScript", ".cjs": "JavaScript", ".ts": "TypeScript",
-            ".tsx": "TypeScript", ".go": "Go", ".rs": "Rust", ".java": "Java",
+            ".tsx": "TypeScript", ".mts": "TypeScript", ".cts": "TypeScript",
+            ".go": "Go", ".rs": "Rust", ".java": "Java",
             ".c": "C", ".cpp": "C++", ".rb": "Ruby", ".css": "CSS", ".html": "HTML"}
 
 
@@ -106,6 +109,7 @@ def scan(repo: Path, deadline: float, progress: Callable[[int], None]) -> dict:
     if len(entries) > MAX_FILES:
         raise IngestionError("Repository exceeds the tracked file limit.")
     files = []
+    analysis = StaticAnalysis()
     languages: Counter[str] = Counter()
     frameworks: set[str] = set()
     directories: set[str] = set()
@@ -138,6 +142,10 @@ def scan(repo: Path, deadline: float, progress: Callable[[int], None]) -> dict:
         except UnicodeDecodeError:
             continue
         file = PurePosixPath(path)
+        try:
+            analysis.parse(path, content, deadline)
+        except TimeoutError as exc:
+            raise IngestionError("Repository processing timed out.") from exc
         language = LANGUAGE.get(file.suffix.lower())
         if language:
             languages[language] += 1
@@ -166,6 +174,8 @@ def scan(repo: Path, deadline: float, progress: Callable[[int], None]) -> dict:
                 pass
         files.append({"path": path, "bytes": size, "lines": len(source.splitlines()), "language": language})
     return {"commit_sha": commit, "files": files, "file_count": len(files),
+            "static_analysis": analysis.finish({file["path"] for file in files}),
+            "findings": analysis.items,
             "skipped_count": len(entries) - len(files), "directories": sorted(directories),
             "languages": dict(languages), "frameworks": sorted(frameworks),
             "lines": sum(file["lines"] for file in files)}

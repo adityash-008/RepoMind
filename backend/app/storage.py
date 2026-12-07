@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import JSON, DateTime, Integer, String, Text, URL, create_engine
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, URL, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -22,6 +22,15 @@ class Analysis(Base):
     attempt: Mapped[str | None] = mapped_column(String(36))
     summary: Mapped[dict | None] = mapped_column(JSON)
     files: Mapped[list | None] = mapped_column(JSON, deferred=True)
+
+
+class Finding(Base):
+    __tablename__ = "analysis_findings"
+    analysis_id: Mapped[str] = mapped_column(ForeignKey("analyses.id"), primary_key=True)
+    ordinal: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    path: Mapped[str] = mapped_column(Text)
+    evidence: Mapped[dict] = mapped_column(JSON)
 
 
 def database_url():

@@ -105,6 +105,7 @@ def test_full_lifecycle(db, snapshot, monkeypatch):
     path = "/" + job["id"]
     assert queued == [job["id"]]
     assert request("GET", path + "/files").status_code == 409
+    assert request("GET", path + "/findings").status_code == 409
     progress = []
     real_scan = ingestion.scan
 
@@ -130,6 +131,13 @@ def test_full_lifecycle(db, snapshot, monkeypatch):
     assert summary["directories"] == ["src"]
     assert summary["frameworks"] == ["express", "fastapi"]
     assert summary["lines"] == 3
+    assert summary["static_analysis"]["counts"] == {"export": 1}
+    report = request("GET", path + "/findings?kind=export&path=src/app.ts&limit=1").json()
+    assert report == {"commit_sha": sha, "total": 1, "items": [
+        {"path": "src/app.ts", "kind": "export", "name": "version", "start_line": 1, "end_line": 1}
+    ]}
+    assert request("GET", path + "/findings?offset=1").json()["items"] == []
+    assert request("GET", path + "/findings?kind=route").json()["total"] == 0
     assert request("GET", path + "/files?offset=2&limit=1").json()["items"][0]["path"] == "src/app.ts"
     assert request("GET", "").json()[0]["id"] == job["id"]
     assert '"state": "completed"' in request("GET", path + "/events").text
@@ -155,6 +163,18 @@ def test_queue_failure(db, monkeypatch):
     assert submit().status_code == 503
     with db() as session:
         assert session.scalar(select(Analysis)).state == "failed"
+
+
+def test_inventory_only_analysis_remains_readable(db):
+    with db.begin() as session:
+        row = Analysis(url="https://github.com/acme/tools", state="completed", progress=100,
+                       summary={"file_count": 0, "commit_sha": "a" * 40}, files=[])
+        session.add(row)
+        session.flush()
+        path = "/" + row.id
+    assert request("GET", path).status_code == 200
+    assert request("GET", path + "/files").json()["total"] == 0
+    assert request("GET", path + "/findings").status_code == 409
 
 
 def test_api_validation(db):

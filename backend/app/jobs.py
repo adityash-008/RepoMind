@@ -3,11 +3,11 @@ import os
 from uuid import uuid4
 
 from celery import Celery
-from sqlalchemy import select, update
+from sqlalchemy import insert, select, update
 
 from app import storage
 from app.ingestion import IngestionError, ingest
-from app.storage import Analysis
+from app.storage import Analysis, Finding
 
 celery = Celery("repomind", broker=os.getenv("BROKER_URL", "redis://localhost:6379/0"))
 celery.conf.update(task_ignore_result=True, task_acks_late=True, worker_prefetch_multiplier=1,
@@ -34,18 +34,26 @@ def run_analysis(self, job_id: str) -> None:
             return
         url = db.scalar(select(Analysis.url).where(Analysis.id == job_id))
 
-    def save(**values):
+    def save(findings=(), **values):
         with storage.Session.begin() as db:
             result = db.execute(update(Analysis).where(
                 Analysis.id == job_id, Analysis.attempt == attempt
             ).values(**values))
             if not result.rowcount:
                 raise Superseded()
+            for start in range(0, len(findings), 250):
+                rows = []
+                for ordinal, item in enumerate(findings[start:start + 250], start):
+                    evidence = {k: v for k, v in item.items() if k not in {"kind", "path"}}
+                    rows.append({"analysis_id": job_id, "ordinal": ordinal, "kind": item["kind"],
+                                 "path": item["path"], "evidence": evidence})
+                db.execute(insert(Finding), rows)
 
     try:
         result = ingest(url, lambda percent: save(progress=percent))
         files = result.pop("files")
-        save(state="completed", progress=100, summary=result, files=files)
+        findings = result.pop("findings")
+        save(state="completed", progress=100, summary=result, files=files, findings=findings)
     except Superseded:
         return
     except IngestionError as exc:

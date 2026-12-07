@@ -1,6 +1,16 @@
 # RepoMind project status
 
-**2026-12-08 · Phase 2 complete. Phase 3 awaits owner approval.**
+**2026-12-08 · Phase 3 complete. Phase 4 awaits owner approval.**
+
+## Phase 3 delivery
+
+Verified the clean Phase 2 baseline at `398965f` with 27 backend tests, 3 frontend tests and a production build. New analyses now extract commit-scoped Tree-sitter evidence from Python, JS/JSX and TS/TSX during the existing bounded scan. The evidence API supports filtered pagination and the workspace links to each finding category. PostgreSQL stores findings atomically with completed results in a separate table. Existing analyses retain their inventories.
+
+Final verification included 33 passing backend tests, 3 passing frontend tests, TypeScript and Vite production builds, and a successful Compose rebuild. The annotated fixture matched 8 symbol spans, 5 import declarations and 2 routes. A live analysis of `398965f254598ec8ef403a9c40f2aaefe07be205` parsed 14 files, recorded 7 route declarations, reported zero syntax-error files and stayed below the finding cap. The returned FastAPI declaration for `POST /analyze` matched `backend/app/repositories.py` line 43 in that commit. The previous Phase 2 job still served its 30-file inventory.
+
+Use the existing ingestion Compose command in README.md and submit a new URL to collect evidence. Source spans are 1-based and inclusive. Route paths are local declarations; import targets are filesystem candidates and calls record syntactic references. Unsupported dynamic constructs may yield no finding. The summary identifies syntax-error files and truncated reports. Detailed scope and limits are in docs/ARCHITECTURE.md.
+
+The next approval gate is Phase 4, the Neo4j knowledge graph, relationship population, dependency queries and architecture classification.
 
 ## Phase 2 delivery
 

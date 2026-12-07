@@ -7,13 +7,13 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from kombu.exceptions import OperationalError
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from starlette.concurrency import run_in_threadpool
 
 from app import storage
 from app.ingestion import normalize_url
 from app.jobs import run_analysis
-from app.storage import Analysis
+from app.storage import Analysis, Finding
 
 router = APIRouter(prefix="/api/v1/repositories", tags=["repositories"])
 
@@ -89,6 +89,28 @@ def files(job_id: UUID, offset: int = Query(0, ge=0), limit: int = Query(100, ge
         if row.state != "completed":
             raise HTTPException(409, "File inventory is available after successful ingestion.")
         return {"total": row.summary["file_count"], "items": row.files[offset:offset + limit]}
+
+
+@router.get("/{job_id}/findings")
+def findings(job_id: UUID, kind: str | None = None, path: str | None = None,
+             offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500)):
+    enabled()
+    with storage.Session() as db:
+        row = load(db, job_id)
+        if row.state != "completed":
+            raise HTTPException(409, "Findings are available after successful analysis.")
+        if "static_analysis" not in row.summary:
+            raise HTTPException(409, "Submit a new analysis to collect static findings.")
+        filters = [Finding.analysis_id == row.id]
+        if kind is not None:
+            filters.append(Finding.kind == kind)
+        if path is not None:
+            filters.append(Finding.path == path)
+        total = db.scalar(select(func.count()).select_from(Finding).where(*filters))
+        page = db.scalars(select(Finding).where(*filters).order_by(Finding.ordinal)
+                          .offset(offset).limit(limit))
+        return {"commit_sha": row.summary["commit_sha"], "total": total,
+                "items": [{"kind": f.kind, "path": f.path, **f.evidence} for f in page]}
 
 
 @router.get("/{job_id}/events")
