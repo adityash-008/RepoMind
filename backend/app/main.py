@@ -5,9 +5,11 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 from starlette.requests import Request
+from app.repositories import router
 
 app = FastAPI(title="RepoMind API", version="0.1.0", docs_url="/api/docs",
               redoc_url=None, openapi_url="/api/openapi.json")
+app.include_router(router)
 
 
 @app.middleware("http")

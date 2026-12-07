@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { checkHealth } from './health'
+import { Ingestion } from './Ingestion'
 import './style.css'
 
 function Workspace() {
@@ -26,6 +27,7 @@ function Workspace() {
       setStatus('Checking')
       refresh(value => value + 1)
     }}>Check again</button></article></section>
+    <Ingestion />
   </main>
 }
 createRoot(document.getElementById('root')!).render(<Workspace />)

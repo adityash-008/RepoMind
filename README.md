@@ -1,12 +1,15 @@
 # RepoMind
 
-RepoMind helps developers understand unfamiliar repositories. Its roadmap combines static analysis, a queryable architecture graph and source-cited answers. Phase 1 provides a working web workspace where you can check the API connection and open the interactive API reference.
+RepoMind inventories public GitHub repositories at a specific commit. Submit a URL in the workspace to follow ingestion progress and inspect file counts, languages, detected frameworks and the commit SHA. Its roadmap adds static analysis, a queryable architecture graph and source-cited answers.
 
 ```mermaid
 flowchart LR
   Browser --> Web["React + Tailwind"]
   Web --> Proxy["Vite locally / Nginx in Compose"]
   Proxy --> API["FastAPI /api/v1"]
+  API --> PostgreSQL
+  API --> Redis --> Worker["Celery / bounded Git scan"]
+  Worker --> PostgreSQL
 ```
 
 ## Run locally
@@ -31,6 +34,20 @@ npm.cmd run dev
 Open the URL printed by Vite (normally http://localhost:5173). The workspace checks the API on load. Use **Check again** to refresh and **API reference** to inspect the contract. For an offline check, stop the local API and retry. Restart it and retry to confirm recovery.
 
 ## Run with Docker Compose
+
+### Repository ingestion
+
+Use Docker Compose 2.24.4+ and Linux containers. If this is a fresh checkout, copy `.env.example` to `.env` and set a unique `POSTGRES_PASSWORD`. Keep the existing password if the PostgreSQL volume is already initialized.
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.ingestion.yml up --build -d --wait
+```
+
+Open the configured web port (8080 by default, 8081 in this checkout), enter a public GitHub URL and select **Analyze**. The page URL includes the analysis ID so you can revisit it after a refresh. Use the API reference to inspect the paginated file inventory. Stop the stack with the same two Compose files and the `stop` command.
+
+The ingestion configuration starts PostgreSQL, Redis and a single non-root worker alongside the API and web server. An initialization service creates the analysis table. Neo4j and Qdrant remain optional. The native frontend can also connect to the Compose API through its existing Vite proxy.
+
+### Health-only workspace
 
 ```powershell
 docker compose up --build -d --wait

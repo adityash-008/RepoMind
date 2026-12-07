@@ -17,3 +17,13 @@ span { color: #cdcadb; }
 [data-state=Unavailable] { color: #ffb2a6; }
 button { padding: .55rem .9rem; border-radius: 6px; background: #49416f; cursor: pointer; }
 button:disabled { opacity: .65; }
+.ingestion { margin: 3rem 0; }
+.ingestion h2 { font-size: 1.5rem; }
+.ingestion form { margin-top: 1rem; }
+.ingestion label { display: block; margin-bottom: .4rem; }
+.ingestion form div { display: flex; flex-wrap: wrap; gap: .6rem; }
+.ingestion input { flex: 1 1 16rem; min-width: 0; background: #1a1b25; border: 1px solid #535468; border-radius: 6px; padding: .55rem .8rem; }
+.analysis-result { margin-top: 1.5rem; overflow-wrap: anywhere; }
+.analysis-result progress { width: 100%; accent-color: #b6afff; }
+.analysis-result dl { margin-top: 1rem; display: grid; grid-template-columns: auto 1fr; gap: .5rem 1rem; }
+.analysis-result dt { color: #b4b4c5; }
