@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+:root { color-scheme: dark; background: #101117; color: #eeeff7; font-family: Inter, system-ui, sans-serif; }
+header, article { display: flex; align-items: center; gap: 1rem; }
+header { justify-content: space-between; padding: 1.5rem 0; border-bottom: 1px solid #343542; }
+strong { font-size: 1.25rem; letter-spacing: -.04em; }
+a { color: #b6afff; }
+section { margin-top: clamp(3rem, 10vw, 7rem); }
+h1 { font-weight: 650; font-size: clamp(2.4rem, 6vw, 4rem); letter-spacing: -.055em; line-height: 1.1; }
+p, code { color: #b4b4c5; }
+p { margin-top: 1rem; }
+article { margin-top: 2.5rem; flex-wrap: wrap; background: #1a1b25; border: 1px solid #353646; border-radius: 12px; padding: 1.5rem; }
+article div { flex: 1 1 14rem; }
+h2 { font-weight: 600; margin-bottom: .25rem; }
+span { color: #cdcadb; }
+[data-state=Online] { color: #87deba; }
+[data-state=Unavailable] { color: #ffb2a6; }
+button { padding: .55rem .9rem; border-radius: 6px; background: #49416f; cursor: pointer; }
+button:disabled { opacity: .65; }

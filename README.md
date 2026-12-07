@@ -1,0 +1,60 @@
+# RepoMind
+
+RepoMind helps developers understand unfamiliar repositories. Its roadmap combines static analysis, a queryable architecture graph and source-cited answers. Phase 1 provides a working web workspace where you can check the API connection and open the interactive API reference.
+
+```mermaid
+flowchart LR
+  Browser --> Web["React + Tailwind"]
+  Web --> Proxy["Vite locally / Nginx in Compose"]
+  Proxy --> API["FastAPI /api/v1"]
+```
+
+## Run locally
+
+Use Python 3.13 or 3.14 and Node 22.12+ from the Node 22 series. From the project root in PowerShell, run the API in one terminal:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -e ".[test]"
+.\.venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+
+Start the frontend in another terminal:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open the URL printed by Vite (normally http://localhost:5173). The workspace checks the API on load. Use **Check again** to refresh and **API reference** to inspect the contract. For an offline check, stop the local API and retry. Restart it and retry to confirm recovery.
+
+## Run with Docker Compose
+
+```powershell
+docker compose up --build -d --wait
+```
+
+Open http://localhost:8080. The web service proxies API requests to FastAPI. To start all four data services, copy `.env.example` to `.env` if you have no local credentials file, set unique passwords (at least eight characters for Neo4j), then run:
+
+```powershell
+docker compose --profile data up --build -d --wait
+docker compose --profile data ps
+```
+
+`WEB_PORT` and `API_PORT` default to 8080 and 8000. `POSTGRES_PASSWORD` and `NEO4J_PASSWORD` initialize new data volumes. Keep those credentials for subsequent starts. Use `docker compose --profile data stop` to stop the stack and preserve its data. The native development setup requires only the frontend and API. Allow several GB of Docker disk space and memory for the full data profile. Neo4j alone is configured with up to 512 MiB heap and 256 MiB page cache.
+
+## Verify
+
+Run these from the respective directories:
+
+```powershell
+# backend
+.\.venv\Scripts\python -m pytest -q
+# frontend
+npm.cmd test
+npm.cmd run build
+```
+
+The [API contract](docs/API.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATABASE_SCHEMA.md), [retrieval design](docs/RAG_PIPELINE.md) and [security boundaries](docs/SECURITY.md) describe the foundation and planned analysis pipeline. [Evaluation](docs/EVALUATION.md) lists available tests and future benchmarks. [Project status](PROJECT_STATUS.md) records verified results and limitations. The [roadmap](docs/ROADMAP.md) defines the approval gates.
